@@ -1,6 +1,6 @@
 // main.ts — serahkan Kampung Kickoff: salin game/ + screenshots/ ke /output,
 // lalu tulis /output/dossier.json lewat buildDossier dari vendor/makefun-game.ts.
-import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-game.ts";
@@ -29,9 +29,24 @@ function copyEntry(name: string): void {
   cpSync(join(repoDir, name), join(outputDir, name), { recursive: true });
 }
 
+function makeWorldReadable(dir: string): void {
+  // Grader membaca /output sebagai user lain: tiap file harus 0644 dan
+  // tiap direktori 0755. Salinan dari /bot membawa mode read-only-nya.
+  for (const entry of readdirSync(dir)) {
+    const path = join(dir, entry);
+    if (statSync(path).isDirectory()) {
+      chmodSync(path, 0o755);
+      makeWorldReadable(path);
+    } else {
+      chmodSync(path, 0o644);
+    }
+  }
+}
+
 clearOutputDir(outputDir);
 copyEntry("game");
 copyEntry("screenshots");
 const dossierBytes = buildDossier(outputDir, dossierCaps);
 writeFileSync(join(outputDir, "dossier.json"), dossierBytes);
+makeWorldReadable(outputDir);
 console.log(`Kampung Kickoff diserahkan: dossier ${dossierBytes.length} byte di ${outputDir}`);
