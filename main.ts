@@ -1,6 +1,6 @@
 // main.ts — serahkan Kampung Kickoff: salin game/ + screenshots/ ke /output,
 // lalu tulis /output/dossier.json lewat buildDossier dari vendor/makefun-game.ts.
-import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildDossier } from "./vendor/makefun-game.ts";
@@ -16,12 +16,20 @@ const dossierCaps = {
   game_path_max_bytes: 1000,
 };
 
+function clearOutputDir(dir: string): void {
+  // /output sendiri adalah mount point milik root: program tidak boleh
+  // menghapus, me-rename, atau chmod direktori itu. Ia mulai kosong, jadi
+  // cukup hapus isi di dalamnya, bukan direktorinya.
+  mkdirSync(dir, { recursive: true });
+  for (const entry of readdirSync(dir)) {
+    rmSync(join(dir, entry), { recursive: true, force: true });
+  }
+}
 function copyEntry(name: string): void {
   cpSync(join(repoDir, name), join(outputDir, name), { recursive: true });
 }
 
-rmSync(outputDir, { recursive: true, force: true });
-mkdirSync(outputDir, { recursive: true });
+clearOutputDir(outputDir);
 copyEntry("game");
 copyEntry("screenshots");
 const dossierBytes = buildDossier(outputDir, dossierCaps);
